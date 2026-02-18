@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Typing Master - MVP</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            transition: background 0.3s;
+        }
+
+        body.light-mode {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        body.light-mode .container {
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: white;
+            font-size: 2.5em;
+        }
+
+        body.light-mode h1 {
+            color: #333;
+        }
+
+        .theme-toggle, .home-btn {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        body.light-mode .theme-toggle,
+        body.light-mode .home-btn {
+            background: rgba(0, 0, 0, 0.1);
+            border-color: rgba(0, 0, 0, 0.2);
+            color: #333;
+        }
+
+        .theme-toggle:hover, .home-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        /* Popup Styles */
+        .popup {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .popup.active {
+            display: flex;
+        }
+
+        .popup-content {
+            background: linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%);
+            padding: 0;
+            border-radius: 24px;
+            max-width: 520px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            transform-origin: center;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        body.light-mode .popup-content {
+            background: linear-gradient(145deg, #ffffff 0%, #f5f7fa 100%);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.05);
+        }
+
+        body.light-mode .form-group label {
+            color: #1a202c;
+        }
+
+        body.light-mode .form-group input,
+        body.light-mode .form-group select {
+            background: #ffffff;
+            border-color: #cbd5e0;
+        }
+
+        body.light-mode .form-group input:focus,
+        body.light-mode .form-group select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.15);
+        }
+
+        .popup-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 32px 40px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .popup-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .popup-header h2 {
+            margin: 0;
+            color: white;
+            font-size: 28px;
+            font-weight: 700;
+            position: relative;
+            z-index: 1;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .popup-header .icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            display: block;
+            position: relative;
+            z-index: 1;
+        }
+
+        .popup-body {
+            padding: 40px;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        .form-group label {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            color: #2d3748;
+            font-weight: 600;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group label::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin-right: 10px;
+            border-radius: 2px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 16px;
+            background: #ffffff;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .form-group input::placeholder {
+            color: #a0aec0;
+        }
+
+        .form-group select {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23667eea' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            padding-right: 40px;
+        }
+
+        .btn {
+            padding: 16px 32px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        /* Typing Engine Screen */
+        .typing-screen {
+            display: none;
+        }
+
+        .typing-screen.active {
+            display: block;
+        }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            color: white;
+        }
+
+        body.light-mode .stat-card {
+            background: rgba(0, 0, 0, 0.05);
+            color: #333;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .content-area {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            min-height: 200px;
+            font-size: 18px;
+            line-height: 1.8;
+            color: white;
+        }
+
+        body.light-mode .content-area {
+            background: rgba(0, 0, 0, 0.05);
+            color: #333;
+        }
+
+        .typing-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .typing-area {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            min-height: 200px;
+            width: 100%;
+            font-size: 18px;
+            line-height: 1.8;
+            color: transparent;
+            border: 2px solid transparent;
+            caret-color: white;
+            position: relative;
+            z-index: 2;
+            resize: none;
+            font-family: inherit;
+        }
+
+        body.light-mode .typing-area {
+            background: rgba(0, 0, 0, 0.05);
+            color: transparent;
+            caret-color: #333;
+        }
+
+        .typing-area:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .typing-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding: 30px;
+            font-size: 18px;
+            line-height: 1.8;
+            pointer-events: none;
+            z-index: 1;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow: hidden;
+            font-family: inherit;
+        }
+
+        .char {
+            display: inline;
+        }
+
+        .char.correct {
+            color: #4ade80;
+        }
+
+        .char.incorrect {
+            color: #f87171;
+            background: rgba(248, 113, 113, 0.2);
+        }
+
+        .char.current {
+            background: rgba(102, 126, 234, 0.3);
+            border-left: 2px solid #667eea;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-control {
+            padding: 12px 30px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        body.light-mode .btn-control {
+            background: rgba(0, 0, 0, 0.1);
+            border-color: rgba(0, 0, 0, 0.2);
+            color: #333;
+        }
+
+        .btn-control:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-control:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Result Screen */
+        .result-screen {
+            display: none;
+            text-align: center;
+        }
+
+        .result-screen.active {
+            display: block;
+        }
+
+        .result-card {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            color: white;
+        }
+
+        body.light-mode .result-card {
+            background: rgba(0, 0, 0, 0.05);
+            color: #333;
+        }
+
+        .result-item {
+            margin: 15px 0;
+            font-size: 18px;
+        }
+
+        .result-label {
+            font-weight: 600;
+            margin-right: 10px;
+        }
+
+        body.light-mode .result-screen h2 {
+            color: #333;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .stats-bar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .content-area,
+            .typing-area {
+                font-size: 16px;
+                padding: 20px;
+            }
+
+            .popup-content {
+                max-width: 95%;
+                border-radius: 20px;
+            }
+
+            .popup-header {
+                padding: 24px 24px;
+            }
+
+            .popup-header h2 {
+                font-size: 22px;
+            }
+
+            .popup-header .icon {
+                font-size: 36px;
+            }
+
+            .popup-body {
+                padding: 30px 24px;
+            }
+
+            .form-group {
+                margin-bottom: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⌨️ Typing Master</h1>
+            <div>
+                <button class="theme-toggle" onclick="toggleTheme()">🌓 Theme</button>
+                <button class="home-btn" onclick="goHome()" style="display: none;">🏠 Home</button>
+            </div>
+        </div>
+
+        <!-- Screen 1: Student Name & Language -->
+        <div class="popup active" id="screen1">
+            <div class="popup-content">
+                <div class="popup-header">
+                    <span class="icon">👤</span>
+                    <h2>Welcome to Typing Master</h2>
+                </div>
+                <div class="popup-body">
+                    <form onsubmit="handleScreen1(event)">
+                        <div class="form-group">
+                            <label for="studentName">Student Name</label>
+                            <input type="text" id="studentName" required placeholder="Enter your full name">
+                        </div>
+                        <div class="form-group">
+                            <label for="language">Select Language</label>
+                            <select id="language" required>
+                                <option value="">Choose your preferred language</option>
+                                <option value="english">🇬🇧 English</option>
+                                <option value="tamil99">🇮🇳 Tamil99</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn">Continue →</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Screen 2: Level Selection -->
+        <div class="popup" id="screen2">
+            <div class="popup-content">
+                <div class="popup-header">
+                    <span class="icon">🎯</span>
+                    <h2>Choose Your Level</h2>
+                </div>
+                <div class="popup-body">
+                    <form onsubmit="handleScreen2(event)">
+                        <div class="form-group">
+                            <label for="level">Difficulty Level</label>
+                            <select id="level" required>
+                                <option value="">Select your challenge level</option>
+                                <option value="1">⭐ Level 1 - Beginner (2 minutes)</option>
+                                <option value="2">⭐⭐ Level 2 - Intermediate (5 minutes)</option>
+                                <option value="3">⭐⭐⭐ Level 3 - Advanced (10 minutes)</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn">Start Typing Test 🚀</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Screen 3: Typing Engine -->
+        <div class="typing-screen" id="screen3">
+            <div class="stats-bar">
+                <div class="stat-card">
+                    <div class="stat-label">Time</div>
+                    <div class="stat-value" id="timeTaken">00:00</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">WPM</div>
+                    <div class="stat-value" id="wpm">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Accuracy</div>
+                    <div class="stat-value" id="accuracy">100%</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Mistakes</div>
+                    <div class="stat-value" id="mistakes">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Backspace</div>
+                    <div class="stat-value" id="backspace">0</div>
+                </div>
+            </div>
+
+            <div class="content-area" id="contentArea"></div>
+            <div class="typing-wrapper">
+                <div class="typing-overlay" id="typingOverlay"></div>
+                <textarea class="typing-area" id="typingArea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+            </div>
+
+            <div class="controls">
+                <button class="btn-control" id="startBtn" onclick="startTyping()">▶ Start</button>
+                <button class="btn-control" id="pauseBtn" onclick="pauseTyping()" disabled>⏸ Pause</button>
+                <button class="btn-control" id="resetBtn" onclick="resetTyping()">🔄 Reset</button>
+            </div>
+        </div>
+
+        <!-- Screen 4: Results -->
+        <div class="result-screen" id="screen4">
+            <h2 style="color: white; margin-bottom: 20px;">Your Results</h2>
+            <div class="result-card">
+                <div class="result-item">
+                    <span class="result-label">Name:</span>
+                    <span id="resultName"></span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Language:</span>
+                    <span id="resultLanguage"></span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Level:</span>
+                    <span id="resultLevel"></span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Time Taken:</span>
+                    <span id="resultTime"></span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">WPM:</span>
+                    <span id="resultWPM"></span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Accuracy:</span>
+                    <span id="resultAccuracy"></span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Mistakes:</span>
+                    <span id="resultMistakes"></span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Backspace:</span>
+                    <span id="resultBackspace"></span>
+                </div>
+            </div>
+            <button class="btn" onclick="downloadResult()" style="max-width: 300px; margin: 0 auto 20px;">📥 Download Result</button>
+            <button class="btn" onclick="goHome()" style="max-width: 300px; margin: 0 auto; background: rgba(255, 255, 255, 0.2);">🏠 Home</button>
+        </div>
+    </div>
+
+    <script>
+        // Sample lessons data
+        const lessons = {
+            english: [
+                "The quick brown fox jumps over the lazy dog. Practice typing this sentence to improve your speed and accuracy.",
+                "Typing is an essential skill in the digital age. Regular practice helps you become faster and more accurate.",
+                "Focus on accuracy first, then speed will follow naturally. Take your time and build good habits.",
+                "Keep your fingers on the home row keys. This is the foundation of touch typing technique.",
+                "Practice makes perfect. Set aside time each day to improve your typing skills gradually."
+            ],
+            tamil99: [
+                "வணக்கம். இது தமிழ் எழுத்து பயிற்சி. நீங்கள் தட்டச்சு செய்ய பயிற்சி செய்யலாம்.",
+                "தமிழ் மொழி மிகவும் அழகான மொழி. இந்த மொழியை கற்றுக்கொள்வது மகிழ்ச்சியானது.",
+                "தினமும் பயிற்சி செய்வது முக்கியம். இது உங்கள் தட்டச்சு திறனை மேம்படுத்தும்.",
+                "விரைவாக தட்டச்சு செய்ய பயிற்சி செய்யுங்கள். துல்லியத்துடன் தட்டச்சு செய்ய முயற்சிக்கவும்.",
+                "நல்ல தட்டச்சு திறன் வேலை மற்றும் கல்வியில் உதவும். தொடர்ந்து பயிற்சி செய்யுங்கள்."
+            ]
+        };
+
+        // Level time limits (in seconds)
+        const levelTimes = {
+            1: 120,  // 2 minutes
+            2: 300,  // 5 minutes
+            3: 600   // 10 minutes
+        };
+
+        // Global state
+        let state = {
+            studentName: '',
+            language: '',
+            level: '',
+            timeLimit: 0,
+            currentText: '',
+            typedText: '',
+            startTime: null,
+            elapsedTime: 0,
+            timer: null,
+            isRunning: false,
+            isPaused: false,
+            mistakes: 0,
+            backspaceCount: 0,
+            totalChars: 0
+        };
+
+        // Theme toggle
+        function toggleTheme() {
+            document.body.classList.toggle('light-mode');
+        }
+
+        // Navigation
+        function goHome() {
+            document.getElementById('screen1').classList.add('active');
+            document.getElementById('screen2').classList.remove('active');
+            document.getElementById('screen3').classList.remove('active');
+            document.getElementById('screen4').classList.remove('active');
+            document.querySelector('.home-btn').style.display = 'none';
+            resetTyping();
+        }
+
+        // Screen 1 handler
+        function handleScreen1(event) {
+            event.preventDefault();
+            state.studentName = document.getElementById('studentName').value;
+            state.language = document.getElementById('language').value;
+            
+            document.getElementById('screen1').classList.remove('active');
+            document.getElementById('screen2').classList.add('active');
+        }
+
+        // Screen 2 handler
+        function handleScreen2(event) {
+            event.preventDefault();
+            state.level = document.getElementById('level').value;
+            state.timeLimit = levelTimes[state.level];
+            
+            // Select random lesson
+            const lessonArray = lessons[state.language];
+            state.currentText = lessonArray[Math.floor(Math.random() * lessonArray.length)];
+            
+            document.getElementById('screen2').classList.remove('active');
+            document.getElementById('screen3').classList.add('active');
+            document.querySelector('.home-btn').style.display = 'inline-block';
+            
+            initializeTyping();
+        }
+
+        // Initialize typing screen
+        function initializeTyping() {
+            document.getElementById('contentArea').textContent = state.currentText;
+            document.getElementById('typingArea').value = '';
+            document.getElementById('typingArea').focus();
+            
+            state.typedText = '';
+            state.startTime = null;
+            state.elapsedTime = 0;
+            state.isRunning = false;
+            state.isPaused = false;
+            state.mistakes = 0;
+            state.backspaceCount = 0;
+            state.totalChars = 0;
+            
+            updateStats();
+            renderTypingArea();
+        }
+
+        // Render typing area overlay
+        function renderTypingArea() {
+            const overlay = document.getElementById('typingOverlay');
+            const currentIndex = state.typedText.length;
+            
+            overlay.innerHTML = '';
+            
+            for (let i = 0; i < state.currentText.length; i++) {
+                const char = state.currentText[i];
+                const span = document.createElement('span');
+                span.className = 'char';
+                
+                if (i < currentIndex) {
+                    if (state.typedText[i] === char) {
+                        span.classList.add('correct');
+                    } else {
+                        span.classList.add('incorrect');
+                    }
+                    span.textContent = char === ' ' ? '\u00A0' : char;
+                } else if (i === currentIndex) {
+                    span.classList.add('current');
+                    span.textContent = char === ' ' ? '\u00A0' : char;
+                } else {
+                    span.textContent = char === ' ' ? '\u00A0' : char;
+                }
+                
+                overlay.appendChild(span);
+            }
+        }
+
+        // Start typing
+        function startTyping() {
+            if (!state.isRunning && !state.isPaused) {
+                state.startTime = Date.now() - state.elapsedTime;
+            }
+            
+            state.isRunning = true;
+            state.isPaused = false;
+            
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('pauseBtn').disabled = false;
+            
+            state.timer = setInterval(() => {
+                if (state.isRunning && !state.isPaused) {
+                    state.elapsedTime = Date.now() - state.startTime;
+                    updateStats();
+                    
+                    // Check time limit
+                    if (state.elapsedTime >= state.timeLimit * 1000) {
+                        finishTyping();
+                    }
+                }
+            }, 100);
+            
+            document.getElementById('typingArea').focus();
+        }
+
+        // Pause typing
+        function pauseTyping() {
+            state.isPaused = true;
+            state.isRunning = false;
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('pauseBtn').disabled = true;
+        }
+
+        // Reset typing
+        function resetTyping() {
+            clearInterval(state.timer);
+            initializeTyping();
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('pauseBtn').disabled = true;
+        }
+
+        // Update stats
+        function updateStats() {
+            const minutes = Math.floor(state.elapsedTime / 60000);
+            const seconds = Math.floor((state.elapsedTime % 60000) / 1000);
+            document.getElementById('timeTaken').textContent = 
+                `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            
+            const timeInMinutes = state.elapsedTime / 60000;
+            const wpm = timeInMinutes > 0 ? Math.round((state.totalChars / 5) / timeInMinutes) : 0;
+            document.getElementById('wpm').textContent = wpm;
+            
+            const accuracy = state.totalChars > 0 
+                ? Math.round(((state.totalChars - state.mistakes) / state.totalChars) * 100) 
+                : 100;
+            document.getElementById('accuracy').textContent = accuracy + '%';
+            
+            document.getElementById('mistakes').textContent = state.mistakes;
+            document.getElementById('backspace').textContent = state.backspaceCount;
+        }
+
+        // Handle typing input
+        document.getElementById('typingArea').addEventListener('input', function(e) {
+            if (!state.isRunning && state.startTime === null) {
+                // Auto-start when user starts typing
+                startTyping();
+            }
+            
+            if (!state.isRunning) return;
+            
+            const typed = e.target.value || '';
+            const maxLength = Math.min(typed.length, state.currentText.length);
+            const newTypedText = typed.substring(0, maxLength);
+            
+            // Handle backspace
+            if (newTypedText.length < state.typedText.length) {
+                state.backspaceCount++;
+            } else if (newTypedText.length > state.typedText.length) {
+                const currentIndex = state.typedText.length;
+                const currentChar = state.currentText[currentIndex];
+                const newChar = newTypedText[currentIndex];
+                
+                if (newChar !== currentChar) {
+                    state.mistakes++;
+                }
+                state.totalChars++;
+            }
+            
+            state.typedText = newTypedText;
+            
+            // Limit input to original text length
+            if (typed.length > state.currentText.length) {
+                e.target.value = newTypedText;
+            }
+            
+            renderTypingArea();
+            
+            // Check if completed
+            if (state.typedText === state.currentText) {
+                finishTyping();
+            }
+        });
+
+        // Handle keyboard events
+        document.getElementById('typingArea').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+            }
+            
+            // Prevent typing beyond the text length
+            const currentLength = e.target.value.length;
+            if (e.key !== 'Backspace' && e.key !== 'Delete' && 
+                e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' &&
+                e.key !== 'Home' && e.key !== 'End' &&
+                currentLength >= state.currentText.length) {
+                e.preventDefault();
+            }
+        });
+
+        // Finish typing
+        function finishTyping() {
+            clearInterval(state.timer);
+            state.isRunning = false;
+            
+            document.getElementById('screen3').classList.remove('active');
+            document.getElementById('screen4').classList.add('active');
+            
+            // Display results
+            document.getElementById('resultName').textContent = state.studentName;
+            document.getElementById('resultLanguage').textContent = 
+                state.language === 'english' ? 'English' : 'Tamil99';
+            document.getElementById('resultLevel').textContent = `Level ${state.level}`;
+            
+            const minutes = Math.floor(state.elapsedTime / 60000);
+            const seconds = Math.floor((state.elapsedTime % 60000) / 1000);
+            document.getElementById('resultTime').textContent = 
+                `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            
+            const timeInMinutes = state.elapsedTime / 60000;
+            const wpm = timeInMinutes > 0 ? Math.round((state.totalChars / 5) / timeInMinutes) : 0;
+            document.getElementById('resultWPM').textContent = wpm;
+            
+            const accuracy = state.totalChars > 0 
+                ? Math.round(((state.totalChars - state.mistakes) / state.totalChars) * 100) 
+                : 100;
+            document.getElementById('resultAccuracy').textContent = accuracy + '%';
+            
+            document.getElementById('resultMistakes').textContent = state.mistakes;
+            document.getElementById('resultBackspace').textContent = state.backspaceCount;
+        }
+
+        // Download result as text (simple MVP - PDF can be added later)
+        function downloadResult() {
+            const result = `
+Typing Master - Test Result
+===========================
+Student Name: ${state.studentName}
+Language: ${state.language === 'english' ? 'English' : 'Tamil99'}
+Level: Level ${state.level}
+Date: ${new Date().toLocaleString()}
+
+Results:
+--------
+Time Taken: ${document.getElementById('resultTime').textContent}
+Words Per Minute (WPM): ${document.getElementById('resultWPM').textContent}
+Accuracy: ${document.getElementById('resultAccuracy').textContent}
+Total Mistakes: ${document.getElementById('resultMistakes').textContent}
+Total Backspace: ${document.getElementById('resultBackspace').textContent}
+            `.trim();
+            
+            const blob = new Blob([result], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${state.studentName}_TypingTest_${Date.now()}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
